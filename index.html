@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connections – Worträtsel</title>
+  <style>
+    /* Reset & base typography */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #ffffff;
+      color: #121212;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 28px 14px 48px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Main centered game container */
+    .container {
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    header {
+      width: 100%;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(1.85rem, 5vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #121212;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      font-size: clamp(0.875rem, 2.5vw, 1rem);
+      color: #4a4a4a;
+      font-weight: 500;
+    }
+
+    /* Status bar */
+    .status-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.875rem;
+      color: #5f5f5f;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .attempts-count {
+      font-weight: 700;
+      color: #121212;
+    }
+
+    /* Solved categories stack */
+    .solved-container {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .solved-banner {
+      width: 100%;
+      border-radius: 8px;
+      padding: 16px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #121212;
+      animation: popIn 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .solved-title {
+      font-size: clamp(0.9rem, 2.5vw, 1.05rem);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .solved-words {
+      margin-top: 4px;
+      font-size: clamp(0.8rem, 2.2vw, 0.92rem);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    /* 4x4 Word Grid */
+    .word-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Word Tiles (interactive buttons) */
+    .word-tile {
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      outline: none;
+      border-radius: 8px;
+      background-color: #efefe6;
+      color: #121212;
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: clamp(0.68rem, 2.3vw, 0.94rem);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+      word-break: break-word;
+      hyphens: auto;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      position: relative;
+      z-index: 3;
+      transition: transform 120ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .word-tile:hover {
+      background-color: #e4e4d8;
+    }
+
+    .word-tile:focus-visible {
+      outline: 2px solid #121212;
+      outline-offset: 2px;
+    }
+
+    .word-tile:active {
+      transform: scale(0.95);
+    }
+
+    /* Clear visual feedback for selected state */
+    .word-tile.selected {
+      background-color: #5a594e;
+      color: #ffffff;
+      transform: scale(0.97);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+    }
+
+    .word-tile.selected:hover {
+      background-color: #4f4e44;
+    }
+
+    /* Long word sizing adjustment on small screens */
+    .word-tile.long-word {
+      font-size: clamp(0.62rem, 2vw, 0.88rem);
+    }
+
+    /* Controls row */
+    .controls {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .controls.hidden {
+      display: none;
+    }
+
+    .btn {
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 12px 22px;
+      border-radius: 9999px;
+      border: 1.5px solid #121212;
+      background-color: #ffffff;
+      color: #121212;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease, transform 100ms ease, opacity 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: #f2f2f2;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-submit {
+      background-color: #121212;
+      color: #ffffff;
+      border-color: #121212;
+      padding: 12px 26px;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background-color: #2b2b2b;
+    }
+
+    .btn-submit:disabled {
+      background-color: #ffffff;
+      color: #8a8a8a;
+      border-color: #c8c8c8;
+      opacity: 1;
+    }
+
+    /* Win panel */
+    .win-panel {
+      display: none;
+      width: 100%;
+      margin-top: 28px;
+      padding: 24px 20px;
+      border-radius: 16px;
+      background-color: #f7f7f5;
+      border: 1px solid #e2e2dd;
+      text-align: center;
+      animation: popIn 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .win-panel.visible {
+      display: block;
+    }
+
+    .win-panel h2 {
+      font-size: clamp(1.2rem, 3.5vw, 1.5rem);
+      font-weight: 800;
+      color: #121212;
+    }
+
+    .win-panel p {
+      margin-top: 8px;
+      font-size: 0.95rem;
+      color: #4a4a4a;
+      font-weight: 500;
+    }
+
+    .win-panel .btn-play-again {
+      margin-top: 18px;
+      background-color: #121212;
+      color: #ffffff;
+      border-color: #121212;
+    }
+
+    .win-panel .btn-play-again:hover {
+      background-color: #2b2b2b;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translate(-50%, -10px);
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      padding: 10px 18px;
+      border-radius: 8px;
+      background-color: #121212;
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      animation: toastFade 2200ms ease forwards;
+    }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .animate-shake {
+      animation: shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes hop {
+      0%, 100% { transform: translateY(0) scale(0.97); }
+      50% { transform: translateY(-8px) scale(0.97); }
+    }
+
+    .animate-hop {
+      animation: hop 280ms ease;
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.94) translateY(-6px);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(1.015) translateY(0);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes toastFade {
+      0% { opacity: 0; transform: translate(-50%, -10px); }
+      12% { opacity: 1; transform: translate(-50%, 0); }
+      85% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -6px); }
+    }
+
+    /* Slightly wider tiles on desktop */
+    @media (min-width: 520px) {
+      .word-grid {
+        gap: 10px;
+      }
+      .word-tile {
+        aspect-ratio: 5 / 3;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="container">
+    <!-- Header -->
+    <header>
+      <h1>Connections</h1>
+      <p class="subtitle">Finde vier Gruppen aus jeweils vier passenden Begriffen!</p>
+    </header>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>Unbegrenzte Versuche</span>
+      <span id="attempts-counter" class="attempts-count">Versuche: 0</span>
+    </div>
+
+    <!-- Solved Categories Stack -->
+    <div id="solved-container" class="solved-container"></div>
+
+    <!-- 4x4 Word Grid -->
+    <div id="word-grid" class="word-grid" aria-label="Wortgitter"></div>
+
+    <!-- Action Controls -->
+    <div id="controls" class="controls">
+      <button id="btn-shuffle" type="button" class="btn">Mischen</button>
+      <button id="btn-deselect" type="button" class="btn" disabled>Auswahl aufheben</button>
+      <button id="btn-submit" type="button" class="btn btn-submit" disabled>Bestätigen</button>
+    </div>
+
+    <!-- Win State -->
+    <section id="win-panel" class="win-panel">
+      <h2>Geschafft! Alle Kategorien gelöst!</h2>
+      <p id="win-summary"></p>
+      <button id="btn-play-again" type="button" class="btn btn-play-again">Nochmal spielen</button>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * Exact 4 categories & 16 words
+       */
+      var CATEGORIES = [
+        {
+          id: 'gutschein',
+          title: 'Gutschein',
+          words: ['Promo', 'Aktion', 'Rabatt', 'Wertmarke'],
+          color: '#f9df6d'
+        },
+        {
+          id: 'drei',
+          title: '3',
+          words: ['Musketiere', 'Ampel', 'Akkord', 'Grundfarben'],
+          color: '#a0c35a'
+        },
+        {
+          id: 'selfmade',
+          title: 'Selfmade (selbstgemacht)',
+          words: ['Millionaire', 'Marmelade', 'Kuchen', 'Brot'],
+          color: '#b0c4ef'
+        },
+        {
+          id: 'tassen',
+          title: 'Tassen',
+          words: ['UFO', 'Espresso', 'Tee', 'Unter-...'],
+          color: '#ba81c5'
+        }
+      ];
+
+      /**
+       * Game state
+       */
+      var remainingWords = [];
+      var selectedWords = [];
+      var solvedCategoryIds = [];
+      var guessedCombinations = [];
+      var attempts = 0;
+      var isAnimating = false;
+      var toastTimer = null;
+
+      /**
+       * DOM elements
+       */
+      var gridEl = document.getElementById('word-grid');
+      var solvedContainerEl = document.getElementById('solved-container');
+      var attemptsCounterEl = document.getElementById('attempts-counter');
+      var toastEl = document.getElementById('toast');
+      var btnShuffle = document.getElementById('btn-shuffle');
+      var btnDeselect = document.getElementById('btn-deselect');
+      var btnSubmit = document.getElementById('btn-submit');
+      var controlsEl = document.getElementById('controls');
+      var winPanelEl = document.getElementById('win-panel');
+      var winSummaryEl = document.getElementById('win-summary');
+      var btnPlayAgain = document.getElementById('btn-play-again');
+
+      /**
+       * Fisher-Yates shuffle
+       */
+      function shuffleArray(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      /**
+       * Shows a temporary toast message
+       */
+      function showToast(message) {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+        toastEl.textContent = message;
+        toastEl.classList.remove('show');
+        void toastEl.offsetWidth;
+        toastEl.classList.add('show');
+
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('show');
+        }, 2250);
+      }
+
+      /**
+       * Creates a canonical key for duplicate guess detection
+       */
+      function getGuessKey(words) {
+        return words.slice().sort().join('|');
+      }
+
+      /**
+       * Syncs button states and attempt counter
+       */
+      function updateUIState() {
+        btnDeselect.disabled = selectedWords.length === 0 || isAnimating;
+        btnSubmit.disabled = selectedWords.length !== 4 || isAnimating;
+        btnShuffle.disabled = remainingWords.length === 0 || isAnimating;
+        attemptsCounterEl.textContent = 'Versuche: ' + attempts;
+      }
+
+      /**
+       * Renders the remaining word tiles inside the 4x4 grid
+       */
+      function renderGrid() {
+        gridEl.innerHTML = '';
+
+        for (var i = 0; i < remainingWords.length; i++) {
+          (function (word) {
+            var isSelected = selectedWords.indexOf(word) !== -1;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'word-tile';
+            if (word.length >= 10) {
+              btn.classList.add('long-word');
+            }
+            if (isSelected) {
+              btn.classList.add('selected');
+            }
+            btn.setAttribute('data-word', word);
+            btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            btn.textContent = word;
+
+            btn.addEventListener('click', function () {
+              handleTileClick(word, btn);
+            });
+
+            gridEl.appendChild(btn);
+          })(remainingWords[i]);
+        }
+
+        updateUIState();
+      }
+
+      /**
+       * Handles clicking a word tile to toggle selection
+       */
+      function handleTileClick(word, tileEl) {
+        if (isAnimating) return;
+
+        var idx = selectedWords.indexOf(word);
+        if (idx !== -1) {
+          selectedWords.splice(idx, 1);
+          tileEl.classList.remove('selected');
+          tileEl.setAttribute('aria-pressed', 'false');
+        } else {
+          if (selectedWords.length >= 4) {
+            return;
+          }
+          selectedWords.push(word);
+          tileEl.classList.add('selected');
+          tileEl.setAttribute('aria-pressed', 'true');
+        }
+
+        updateUIState();
+      }
+
+      /**
+       * Appends a solved category banner above the grid
+       */
+      function appendSolvedBanner(category) {
+        var banner = document.createElement('div');
+        banner.className = 'solved-banner';
+        banner.style.backgroundColor = category.color;
+
+        var titleEl = document.createElement('div');
+        titleEl.className = 'solved-title';
+        titleEl.textContent = category.title;
+
+        var wordsEl = document.createElement('div');
+        wordsEl.className = 'solved-words';
+        wordsEl.textContent = category.words.join(', ');
+
+        banner.appendChild(titleEl);
+        banner.appendChild(wordsEl);
+        solvedContainerEl.appendChild(banner);
+      }
+
+      /**
+       * Returns the DOM button elements for the currently selected words
+       */
+      function getSelectedTileElements() {
+        var allTiles = gridEl.querySelectorAll('.word-tile');
+        var matched = [];
+        for (var i = 0; i < allTiles.length; i++) {
+          var w = allTiles[i].getAttribute('data-word');
+          if (selectedWords.indexOf(w) !== -1) {
+            matched.push(allTiles[i]);
+          }
+        }
+        return matched;
+      }
+
+      /**
+       * Shuffles the remaining tiles
+       */
+      function handleShuffle() {
+        if (isAnimating || remainingWords.length === 0) return;
+        remainingWords = shuffleArray(remainingWords);
+        renderGrid();
+      }
+
+      /**
+       * Clears all currently selected tiles
+       */
+      function handleDeselectAll() {
+        if (isAnimating) return;
+        selectedWords = [];
+        var tiles = gridEl.querySelectorAll('.word-tile.selected');
+        for (var i = 0; i < tiles.length; i++) {
+          tiles[i].classList.remove('selected');
+          tiles[i].setAttribute('aria-pressed', 'false');
+        }
+        updateUIState();
+      }
+
+      /**
+       * Evaluates the submitted 4 words
+       */
+      function handleSubmit() {
+        if (isAnimating || selectedWords.length !== 4) return;
+
+        var guessKey = getGuessKey(selectedWords);
+
+        // Duplicate guess check
+        if (guessedCombinations.indexOf(guessKey) !== -1) {
+          showToast('Diese Kombination hast du schon geraten!');
+          return;
+        }
+
+        guessedCombinations.push(guessKey);
+        attempts += 1;
+        updateUIState();
+
+        var matchedCategory = null;
+        var maxOverlap = 0;
+
+        for (var i = 0; i < CATEGORIES.length; i++) {
+          var cat = CATEGORIES[i];
+          if (solvedCategoryIds.indexOf(cat.id) !== -1) continue;
+
+          var overlap = 0;
+          for (var j = 0; j < selectedWords.length; j++) {
+            if (cat.words.indexOf(selectedWords[j]) !== -1) {
+              overlap++;
+            }
+          }
+
+          if (overlap > maxOverlap) {
+            maxOverlap = overlap;
+          }
+          if (overlap === 4) {
+            matchedCategory = cat;
+            break;
+          }
+        }
+
+        var selectedEls = getSelectedTileElements();
+
+        if (matchedCategory) {
+          // Correct match!
+          isAnimating = true;
+          updateUIState();
+
+          selectedEls.forEach(function (tile, idx) {
+            setTimeout(function () {
+              tile.classList.add('animate-hop');
+            }, idx * 60);
+          });
+
+          setTimeout(function () {
+            solvedCategoryIds.push(matchedCategory.id);
+            remainingWords = remainingWords.filter(function (w) {
+              return matchedCategory.words.indexOf(w) === -1;
+            });
+            selectedWords = [];
+
+            appendSolvedBanner(matchedCategory);
+            isAnimating = false;
+            renderGrid();
+
+            // Check win condition
+            if (solvedCategoryIds.length === CATEGORIES.length) {
+              controlsEl.classList.add('hidden');
+              winSummaryEl.textContent =
+                attempts === 1
+                  ? 'Unglaublich – in nur 1 Versuch gelöst!'
+                  : 'Du hast insgesamt ' + attempts + ' Versuche gebraucht.';
+              winPanelEl.classList.add('visible');
+            }
+          }, 520);
+        } else {
+          // Wrong guess!
+          isAnimating = true;
+          updateUIState();
+
+          selectedEls.forEach(function (tile) {
+            tile.classList.remove('animate-shake');
+            void tile.offsetWidth;
+            tile.classList.add('animate-shake');
+          });
+
+          if (maxOverlap === 3) {
+            showToast('Nur eins entfernt!');
+          } else {
+            showToast('Leider falsch – versuch es nochmal!');
+          }
+
+          setTimeout(function () {
+            selectedEls.forEach(function (tile) {
+              tile.classList.remove('animate-shake');
+            });
+            isAnimating = false;
+            updateUIState();
+          }, 460);
+        }
+      }
+
+      /**
+       * Initializes or resets the game
+       */
+      function initGame() {
+        var allWords = [];
+        for (var i = 0; i < CATEGORIES.length; i++) {
+          for (var j = 0; j < CATEGORIES[i].words.length; j++) {
+            allWords.push(CATEGORIES[i].words[j]);
+          }
+        }
+
+        remainingWords = shuffleArray(allWords);
+        selectedWords = [];
+        solvedCategoryIds = [];
+        guessedCombinations = [];
+        attempts = 0;
+        isAnimating = false;
+
+        solvedContainerEl.innerHTML = '';
+        winPanelEl.classList.remove('visible');
+        controlsEl.classList.remove('hidden');
+
+        renderGrid();
+      }
+
+      // Wire up controls
+      btnShuffle.addEventListener('click', handleShuffle);
+      btnDeselect.addEventListener('click', handleDeselectAll);
+      btnSubmit.addEventListener('click', handleSubmit);
+      btnPlayAgain.addEventListener('click', initGame);
+
+      // Initialize immediately
+      initGame();
+    })();
+  </script>
+</body>
+</html>
